@@ -112,6 +112,7 @@
     <h2>Code de votre patron</h2>
     <div>Demandez à votre patron son code de liaison (6 caractères), puis écrivez-le ici.</div>
     <input id="lcode" maxlength="6" placeholder="Code (exemple : K7M4P2)" style="text-transform:uppercase">
+    <div class="pos">En validant le code, vous acceptez que votre patron voie vos livraisons, votre argent par jour, vos photos et votre dernière position.</div>
     <button class="vert" onclick="lier()">Valider le code</button>
     <div id="lmsg" class="msg"></div>
     <button class="gris" onclick="seDeconnecter()">Se déconnecter</button>
@@ -148,7 +149,9 @@
 
   <section id="apropos">
     <h2>LivraGo : l'application pour les livreurs et les chauffeurs</h2>
-    <p>LivraGo aide les livreurs qui font beaucoup de livraisons par jour (eau en sachet, boissons, ramassage d'ordures et autres) à ne plus se perdre de maison en maison. Elle sert aussi aux chauffeurs qui font de longs voyages entre pays de l'UEMOA.</p>    <h3>À quoi sert LivraGo ?</h3>
+    <p>LivraGo aide les livreurs qui font beaucoup de livraisons par jour (eau en sachet, boissons, ramassage d'ordures et autres) à ne plus se perdre de maison en maison. Elle sert aussi aux chauffeurs qui font de longs voyages entre pays de l'UEMOA.</p>
+
+    <h3>À quoi sert LivraGo ?</h3>
     <ul>
       <li>Noter vos clients : nom, adresse, téléphone, produit à livrer et montant.</li>
       <li>Marquer la position GPS de chaque maison, une seule fois, devant la porte.</li>
@@ -158,9 +161,7 @@
       <li>Noter comment chaque client a payé : espèces, T-Money, Moov Money, Orange Money, MTN MoMo, Wave et autres, selon votre pays.</li>
       <li>Prendre une photo comme preuve de livraison.</li>
       <li>Sauvegarder vos clients et les envoyer sur WhatsApp ou Facebook.</li>
-    </ul>
-
-    <h3>Comment installer LivraGo sur Android ?</h3>
+  </ul>    <h3>Comment installer LivraGo sur Android ?</h3>
     <ol>
       <li>Ouvrez cette page dans Chrome.</li>
       <li>Touchez les trois points en haut à droite.</li>
@@ -169,7 +170,7 @@
     <p>Il faut internet une seule fois pour l'installer. Ensuite LivraGo marche aussi sans internet, sauf le guidage Google Maps.</p>
 
     <h3>Mes données sont-elles en sécurité ?</h3>
-    <p>Vos clients restent sur votre téléphone. LivraGo ne les envoie à personne. Votre compte (e-mail et mot de passe) sert seulement à gérer l'abonnement. Les photos restent aussi sur votre téléphone et ne sont pas incluses dans la sauvegarde. Pensez à utiliser le bouton de sauvegarde, car les données sont perdues si vous effacez les données de Chrome ou si vous changez de téléphone.</p>
+    <p>Vos clients sont enregistrés sur votre téléphone et, quand vous avez internet, envoyés vers un serveur protégé que seuls vous et votre patron pouvez voir. Les photos sont envoyées en petite taille. Votre compte (e-mail et mot de passe) sert à gérer l'abonnement. Le bouton de sauvegarde garde une copie de vos clients, sans les photos. Pensez à l'utiliser, car les données du téléphone sont perdues si vous effacez les données de Chrome ou si vous changez de téléphone.</p>
 
     <h3>Combien coûte LivraGo ?</h3>
     <p>LivraGo offre 7 jours d'essai gratuits, puis un abonnement : à partir de 3 000 FCFA pour 1 mois, ou 8 000 FCFA pour 3 mois. C'est le patron qui paie, et un abonnement correspond à un livreur ou un chauffeur.</p>
@@ -339,6 +340,7 @@
 
     function sauver() {
       localStorage.setItem("livrago_clients", JSON.stringify(clients));
+      if (typeof planifierSync === "function") { planifierSync(); }
     }
 
     function bouton(texte, classe, action) {
@@ -663,19 +665,23 @@
 
         boutons.appendChild(bouton(c.livre ? "Pas livré" : "Livré", "", function () {
           c.livre = !c.livre;
+          c.livreLe = c.livre ? Date.now() : 0;
           sauver();
           afficher();
         }));
 
         boutons.appendChild(bouton(c.paye ? "Pas payé" : "Payé", "", function () {
           c.paye = !c.paye;
+          c.payeLe = c.paye ? Date.now() : 0;
           sauver();
           afficher();
         }));
 
         boutons.appendChild(bouton(c.lat ? "Marquer à nouveau" : "Marquer position", "vert", function () {
           marquerPosition(c);
-        }));        if (c.lat) {
+        }));
+
+        if (c.lat) {
           boutons.appendChild(bouton("Y aller", "", function () {
             yAller(c);
           }));
@@ -695,9 +701,7 @@
               afficher();
             }
           }));
-        }
-
-        boutons.appendChild(bouton("Modifier", "gris", function () {
+    }        boutons.appendChild(bouton("Modifier", "gris", function () {
           var nom = prompt("Nom du client", c.nom);
           if (nom === null) { return; }
           var adresse = prompt("Adresse", c.adresse);
@@ -747,7 +751,8 @@
         produit: document.getElementById("produit").value.trim(),
         montant: Number(document.getElementById("montant").value) || 0,
         livre: false,
-        paye: false
+        paye: false,
+        creeLe: Date.now()
       });
       sauver();
       afficher();
@@ -934,7 +939,9 @@
         moi.patronUid = d.patronUid || null;
         return chargerAbonnement();
       }).catch(erreurServeur);
-  }    function chargerAbonnement() {
+    }
+
+    function chargerAbonnement() {
       if (moi.email === ADMIN) {
         moi.fin = 4102444800000;
         moi.payeFin = moi.fin;
@@ -972,9 +979,11 @@
     function appliquer() {
       afficherTableau();
       voir(moi.fin > Date.now() ? "app" : "expire");
-    }
-
-    function afficherTableau() {
+      if (moi.fin > Date.now()) {
+        demarrerGps();
+        planifierSync();
+      }
+  }    function afficherTableau() {
       var t = byId("tableau");
       t.innerHTML = "";
       var patron = moi.role === "patron";
@@ -998,6 +1007,27 @@
       } else {
         t.appendChild(el("div", "Votre compte est lié à votre patron.", "pos"));
       }
+      if (!patron) {
+        t.appendChild(el("div", "Votre patron voit vos livraisons, votre argent par jour, vos photos et votre dernière position.", "pos"));
+        t.appendChild(el("div", "Envoi de ma position :", "pos"));
+        var sel = document.createElement("select");
+        [["eco", "À chaque livraison (économise la batterie)"], ["auto", "Toutes les 5 minutes (automatique)"]].forEach(function (m) {
+          var o = document.createElement("option");
+          o.value = m[0];
+          o.textContent = m[1];
+          sel.appendChild(o);
+        });
+        sel.value = modeGps();
+        sel.onchange = function () { changerModeGps(sel.value); };
+        t.appendChild(sel);
+        var pi = el("div", "", "pos");
+        pi.id = "posinfo";
+        t.appendChild(pi);
+      }
+      var si = el("div", "", "pos");
+      si.id = "syncinfo";
+      t.appendChild(si);
+      majSyncTexte();
       t.appendChild(bouton("Actualiser mon accès", "", function () {
         if (!FB) { alert("Il faut internet."); return; }
         chargerProfil();
@@ -1087,6 +1117,254 @@
         }
       });
     }
+
+    /* ---------- Envoi vers Firebase ---------- */
+
+    var syncTimer = null;
+    var syncEnCours = false;
+    var syncDemande = false;
+    var derSync = 0;
+    var derPos = 0;
+    var gpsTimer = null;
+
+    function cleSync() {
+      return "livrago_sync_" + moi.uid;
+    }
+
+    function lireSync() {
+      try {
+        var o = JSON.parse(localStorage.getItem(cleSync()));
+        if (o && o.c && o.p) { return o; }
+      } catch (e) {
+        e = null;
+      }
+      return { c: {}, p: {} };
+    }
+
+    function ecrireSync(o) {
+      try {
+        localStorage.setItem(cleSync(), JSON.stringify(o));
+      } catch (e) {
+        e = null;
+      }
+    }
+
+    function empreinte(s) {
+      var h = 5381;
+      for (var i = 0; i < s.length; i++) {
+        h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+      }
+      return String(h);
+    }
+
+    function donneesClient(c) {
+      return {
+        nom: c.nom || "",
+        adresse: c.adresse || "",
+        tel: c.tel || "",
+        produit: c.produit || "",
+        montant: Number(c.montant) || 0,
+        livre: !!c.livre,
+        paye: !!c.paye,
+        mode: c.mode || "",
+        lat: c.lat || null,
+        lng: c.lng || null,
+        precision: c.precision || null,
+        photo: !!c.photo,
+        photoDate: c.photoDate || "",
+        creeLe: Number(c.creeLe) || 0,
+        livreLe: Number(c.livreLe) || 0,
+        payeLe: Number(c.payeLe) || 0
+      };
+    }
+
+    function proprietaireOk() {
+      var cle = "livrago_proprietaire";
+      var p = null;
+      try {
+        p = localStorage.getItem(cle);
+        if (!p) {
+          localStorage.setItem(cle, moi.uid);
+          p = moi.uid;
+        }
+      } catch (e) {
+        p = moi.uid;
+      }
+      return p === moi.uid;
+    }
+
+    function prendreClients() {
+      try {
+        localStorage.setItem("livrago_proprietaire", moi.uid);
+      } catch (e) {
+        e = null;
+      }
+      planifierSync();
+    }
+
+    function majSyncTexte() {
+      var z = byId("syncinfo");
+      if (z && moi) {
+        z.innerHTML = "";
+        if (!proprietaireOk()) {
+          z.appendChild(el("div", "Les clients de ce téléphone appartiennent à un autre compte. Ils ne sont pas envoyés."));
+          z.appendChild(bouton("Envoyer ces clients avec ce compte", "gris", prendreClients));
+        } else if (derSync) {
+          z.textContent = "Dernier envoi vers Firebase : " + new Date(derSync).toLocaleTimeString("fr-FR");
+        } else {
+          z.textContent = "Rien envoyé pour le moment.";
+        }
+      }
+      var p = byId("posinfo");
+      if (p) {
+        p.textContent = derPos ? "Dernière position envoyée : " + new Date(derPos).toLocaleTimeString("fr-FR") : "Position pas encore envoyée.";
+      }
+    }
+
+    function envoyerPhoto(c, uid) {
+      return new Promise(function (resolve, reject) {
+        lirePhoto(c.id, function (d) {
+          if (d === null) { resolve(); return; }
+          if (d === undefined) { reject(new Error("photo")); return; }
+          var img = new Image();
+          img.onload = function () {
+            var k = Math.min(1, 640 / Math.max(img.width, img.height));
+            var cv = document.createElement("canvas");
+            cv.width = Math.round(img.width * k);
+            cv.height = Math.round(img.height * k);
+            cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+            var petit = cv.toDataURL("image/jpeg", 0.5);
+            FB.s.setDoc(FB.s.doc(FB.db, "users", uid, "photos", c.id), { data: petit }).then(resolve, reject);
+          };
+          img.onerror = function () { reject(new Error("photo")); };
+          img.src = d;
+        });
+      });
+    }
+
+    function planifierSync() {
+      if (syncTimer) { clearTimeout(syncTimer); }
+      syncTimer = setTimeout(synchroniser, 1500);
+      positionSurChangement();
+  }    function synchroniser() {
+      if (!FB || !moi || !moi.role || moi.fin <= Date.now() || !navigator.onLine) { return; }
+      if (!proprietaireOk()) { majSyncTexte(); return; }
+      if (syncEnCours) { syncDemande = true; return; }
+      syncEnCours = true;
+      syncDemande = false;
+      var uid = moi.uid;
+      var etat = lireSync();
+      var taches = [];
+      var ids = {};
+      function suivre(p) {
+        taches.push(p.then(function () { return true; }, function () { return false; }));
+      }
+      clients.forEach(function (c) {
+        ids[c.id] = true;
+        var d = donneesClient(c);
+        var h = empreinte(JSON.stringify(d));
+        if (etat.c[c.id] !== h) {
+          d.maj = FB.s.serverTimestamp();
+          suivre(FB.s.setDoc(FB.s.doc(FB.db, "users", uid, "clients", c.id), d).then(function () {
+            etat.c[c.id] = h;
+          }));
+        }
+        if (c.photo && etat.p[c.id] !== c.photoDate) {
+          suivre(envoyerPhoto(c, uid).then(function () {
+            etat.p[c.id] = c.photoDate;
+          }));
+        }
+        if (!c.photo && etat.p[c.id]) {
+          suivre(FB.s.deleteDoc(FB.s.doc(FB.db, "users", uid, "photos", c.id)).then(function () {
+            delete etat.p[c.id];
+          }));
+        }
+      });
+      Object.keys(etat.c).forEach(function (id) {
+        if (!ids[id]) {
+          suivre(FB.s.deleteDoc(FB.s.doc(FB.db, "users", uid, "clients", id)).then(function () {
+            delete etat.c[id];
+          }));
+          suivre(FB.s.deleteDoc(FB.s.doc(FB.db, "users", uid, "photos", id)).then(function () {
+            delete etat.p[id];
+          }));
+        }
+      });
+      var limite = new Promise(function (resolve) {
+        setTimeout(function () { resolve(null); }, 30000);
+      });
+      Promise.race([Promise.all(taches), limite]).then(function (res) {
+        ecrireSync(etat);
+        syncEnCours = false;
+        var echec = !res || res.indexOf(false) !== -1;
+        if (!echec) {
+          derSync = Date.now();
+          majSyncTexte();
+        }
+        if (echec) {
+          setTimeout(synchroniser, 30000);
+        } else if (syncDemande) {
+          planifierSync();
+        }
+      });
+    }
+
+    function modeGps() {
+      try {
+        return localStorage.getItem("livrago_gps") === "auto" ? "auto" : "eco";
+      } catch (e) {
+        return "eco";
+      }
+    }
+
+    function changerModeGps(v) {
+      try {
+        localStorage.setItem("livrago_gps", v);
+      } catch (e) {
+        e = null;
+      }
+      demarrerGps();
+    }
+
+    function envoyerPosition() {
+      if (!FB || !moi || moi.role !== "chauffeur" || !navigator.geolocation || !navigator.onLine) { return; }
+      derPos = Date.now();
+      var uid = moi.uid;
+      navigator.geolocation.getCurrentPosition(function (p) {
+        FB.s.setDoc(FB.s.doc(FB.db, "users", uid, "etat", "position"), {
+          lat: p.coords.latitude,
+          lng: p.coords.longitude,
+          precision: Math.round(p.coords.accuracy),
+          date: FB.s.serverTimestamp(),
+          mode: modeGps()
+        }).then(majSyncTexte, function () { return null; });
+      }, function () {
+        derPos = 0;
+      }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+    }
+
+    function positionSurChangement() {
+      if (moi && moi.role === "chauffeur" && Date.now() - derPos > 30000) {
+        envoyerPosition();
+      }
+    }
+
+    function demarrerGps() {
+      if (gpsTimer) {
+        clearInterval(gpsTimer);
+        gpsTimer = null;
+      }
+      if (!moi || moi.role !== "chauffeur") { return; }
+      derPos = 0;
+      envoyerPosition();
+      if (modeGps() === "auto") {
+        gpsTimer = setInterval(function () {
+          if (document.visibilityState === "visible") { envoyerPosition(); }
+        }, 300000);
+      }
+    }
+
+    window.addEventListener("online", planifierSync);
 
     remplirPays();
     afficher();
