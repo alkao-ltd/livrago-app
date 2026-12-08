@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LivraGo - Application gratuite pour livreurs : clients, GPS et paiements</title>
-  <meta name="description" content="LivraGo est une application gratuite pour les livreurs : notez vos clients, marquez chaque maison avec le GPS, suivez livré et payé. Marche sans internet.">
+  <title>LivraGo - Application pour livreurs et chauffeurs : clients, GPS et paiements</title>
+  <meta name="description" content="LivraGo est une application pour les livreurs et les chauffeurs : notez vos clients, marquez chaque maison avec le GPS, suivez livré et payé. 7 jours d'essai gratuits. Marche sans internet.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://alkao-ltd.github.io/livrago-app/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
-  <meta property="og:title" content="LivraGo - Application gratuite pour livreurs">
-  <meta property="og:description" content="Notez vos clients, retrouvez chaque maison avec le GPS, suivez livré et payé. Gratuit et sans internet.">
+  <meta property="og:title" content="LivraGo - Application pour livreurs et chauffeurs">
+  <meta property="og:description" content="Notez vos clients, retrouvez chaque maison avec le GPS, suivez livré et payé. 7 jours d'essai gratuits.">
   <meta property="og:url" content="https://alkao-ltd.github.io/livrago-app/">
   <meta property="og:image" content="https://alkao-ltd.github.io/livrago-app/logo-vert-512.png">
   <meta name="twitter:card" content="summary">
@@ -19,12 +19,12 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "LivraGo",
-    "description": "Application gratuite pour les livreurs : liste de clients, GPS de maison en maison, suivi livré et payé, résumé de la journée.",
+    "description": "Application pour les livreurs et les chauffeurs : liste de clients, GPS de maison en maison, suivi livré et payé, résumé de la journée. 7 jours d'essai gratuits.",
     "applicationCategory": "BusinessApplication",
     "operatingSystem": "Android",
     "inLanguage": "fr",
     "url": "https://alkao-ltd.github.io/livrago-app/",
-    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "XOF" }
+    "offers": { "@type": "AggregateOffer", "lowPrice": "3000", "highPrice": "8000", "priceCurrency": "XOF" }
   }
   </script>
   <link rel="manifest" href="manifest.json">
@@ -53,6 +53,14 @@
     #astuce { font-size: 14px; color: #333; background: #fff8e1; border-left: 6px solid #f9a825; padding: 8px 10px; margin-bottom: 12px; border-radius: 6px; line-height: 1.5; }
     #installzone { display: none; background: #e3f2fd; border-left: 6px solid #1e88e5; padding: 10px; margin-bottom: 12px; border-radius: 6px; line-height: 1.5; }
     #resume { background: #fff; border-left: 6px solid #2e7d32; padding: 10px; margin-bottom: 12px; border-radius: 6px; line-height: 1.6; }
+    #chargement { padding: 12px; color: #555; }
+    #connexion, #roleBox, #liaisonBox { background: #fff; padding: 12px; margin-bottom: 12px; border-radius: 6px; line-height: 1.5; font-size: 15px; color: #333; }
+    #connexion button, #roleBox button, #liaisonBox button { width: 100%; margin-bottom: 6px; }
+    #connexion h2, #roleBox h2, #liaisonBox h2 { margin: 0 0 8px; color: #1e88e5; font-size: 18px; }
+    .msg { font-size: 14px; line-height: 1.4; margin: 4px 0 8px; color: #c62828; }
+    #tableau { background: #fff; border-left: 6px solid #1e88e5; padding: 12px; margin-bottom: 12px; border-radius: 6px; line-height: 1.6; font-size: 15px; color: #333; }
+    #tableau button { width: 100%; margin-top: 6px; }
+    .code { font-size: 28px; font-weight: bold; letter-spacing: 4px; color: #2e7d32; margin: 4px 0; }
     .client { background: #fff; padding: 10px; margin-top: 10px; border-radius: 6px; }
     .client.livre { background: #e8f5e9; }
     .etat { margin: 6px 0 2px; font-weight: bold; }
@@ -76,38 +84,71 @@
     <div id="lienmsg"></div>
   </div>
 
-  <div id="sauvegarde">
-    <button class="vert" onclick="sauvegarder()">Sauvegarder mes clients (WhatsApp, Facebook...)</button>
-    <button class="gris" onclick="document.getElementById('fichier').click()">Restaurer mes clients</button>
-    <input id="fichier" type="file" accept=".txt,.json,text/plain,application/json" style="display:none" onchange="restaurer(this)">
-    <div id="savemsg"></div>
-  </div>
-
-  <input id="photoInput" type="file" accept="image/*" capture="environment" style="display:none" onchange="traiterPhoto(this)">
-
-  <div id="reglage">
-    <label for="pays">Mon pays (pour les modes de paiement) :</label>
-    <select id="pays" onchange="changerPays(this.value)"></select>
-  </div>
-
   <div id="astuce">Pour installer : touchez les trois points en haut à droite de Chrome, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».</div>
 
-  <div id="resume"></div>
+  <div id="chargement">Chargement...</div>
 
-  <input id="nom" placeholder="Nom du client">
-  <input id="adresse" placeholder="Adresse">
-  <input id="tel" type="tel" placeholder="Téléphone">
-  <input id="produit" placeholder="Quoi livrer ?">
-  <input id="montant" type="number" inputmode="numeric" placeholder="Montant (FCFA)">
-  <button id="ajout" onclick="ajouter()">Ajouter le client</button>
+  <div id="connexion" style="display:none">
+    <h2>Connexion</h2>
+    <div>Patron : 7 jours gratuits, puis abonnement. Chauffeur : votre patron paie pour vous.</div>
+    <input id="cemail" type="email" placeholder="Votre e-mail" autocomplete="email">
+    <input id="cmdp" type="password" placeholder="Mot de passe (6 caractères minimum)" autocomplete="current-password">
+    <button onclick="seConnecter()">Se connecter</button>
+    <button class="vert" onclick="creerCompte()">Créer mon compte</button>
+    <button class="gris" onclick="mdpOublie()">Mot de passe oublié</button>
+    <div id="cmsg" class="msg"></div>
+  </div>
 
-  <div id="liste"></div>
+  <div id="roleBox" style="display:none">
+    <h2>Vous êtes ?</h2>
+    <div>Ce choix ne se change plus. Un livreur qui travaille seul choisit Patron.</div>
+    <button class="vert" onclick="choisirRole('patron')">Patron (je paie, ou je livre seul)</button>
+    <button onclick="choisirRole('chauffeur')">Chauffeur (mon patron paie pour moi)</button>
+    <div id="rmsg" class="msg"></div>
+    <button class="gris" onclick="seDeconnecter()">Se déconnecter</button>
+  </div>
+
+  <div id="liaisonBox" style="display:none">
+    <h2>Code de votre patron</h2>
+    <div>Demandez à votre patron son code de liaison (6 caractères), puis écrivez-le ici.</div>
+    <input id="lcode" maxlength="6" placeholder="Code (exemple : K7M4P2)" style="text-transform:uppercase">
+    <button class="vert" onclick="lier()">Valider le code</button>
+    <div id="lmsg" class="msg"></div>
+    <button class="gris" onclick="seDeconnecter()">Se déconnecter</button>
+  </div>
+
+  <div id="tableau" style="display:none"></div>
+
+  <div id="app" style="display:none">
+    <div id="sauvegarde">
+      <button class="vert" onclick="sauvegarder()">Sauvegarder mes clients (WhatsApp, Facebook...)</button>
+      <button class="gris" onclick="document.getElementById('fichier').click()">Restaurer mes clients</button>
+      <input id="fichier" type="file" accept=".txt,.json,text/plain,application/json" style="display:none" onchange="restaurer(this)">
+      <div id="savemsg"></div>
+    </div>
+
+    <input id="photoInput" type="file" accept="image/*" capture="environment" style="display:none" onchange="traiterPhoto(this)">
+
+    <div id="reglage">
+      <label for="pays">Mon pays (pour les modes de paiement) :</label>
+      <select id="pays" onchange="changerPays(this.value)"></select>
+    </div>
+
+    <div id="resume"></div>
+
+    <input id="nom" placeholder="Nom du client">
+    <input id="adresse" placeholder="Adresse">
+    <input id="tel" type="tel" placeholder="Téléphone">
+    <input id="produit" placeholder="Quoi livrer ?">
+    <input id="montant" type="number" inputmode="numeric" placeholder="Montant (FCFA)">
+    <button id="ajout" onclick="ajouter()">Ajouter le client</button>
+
+    <div id="liste"></div>
+  </div>
 
   <section id="apropos">
-    <h2>LivraGo : l'application gratuite pour les livreurs</h2>
-    <p>LivraGo aide les livreurs qui font beaucoup de livraisons par jour (eau en sachet, boissons, ramassage d'ordures et autres) à ne plus se perdre de maison en maison.</p>
-
-    <h3>À quoi sert LivraGo ?</h3>
+    <h2>LivraGo : l'application pour les livreurs et les chauffeurs</h2>
+    <p>LivraGo aide les livreurs qui font beaucoup de livraisons par jour (eau en sachet, boissons, ramassage d'ordures et autres) à ne plus se perdre de maison en maison. Elle sert aussi aux chauffeurs qui font de longs voyages entre pays de l'UEMOA.</p>    <h3>À quoi sert LivraGo ?</h3>
     <ul>
       <li>Noter vos clients : nom, adresse, téléphone, produit à livrer et montant.</li>
       <li>Marquer la position GPS de chaque maison, une seule fois, devant la porte.</li>
@@ -128,10 +169,10 @@
     <p>Il faut internet une seule fois pour l'installer. Ensuite LivraGo marche aussi sans internet, sauf le guidage Google Maps.</p>
 
     <h3>Mes données sont-elles en sécurité ?</h3>
-    <p>Vos clients restent sur votre téléphone. LivraGo ne les envoie à personne. Chaque livreur ne voit que ses propres clients. Les photos restent aussi sur votre téléphone et ne sont pas incluses dans la sauvegarde. Pensez à utiliser le bouton de sauvegarde, car les données sont perdues si vous effacez les données de Chrome ou si vous changez de téléphone.</p>
+    <p>Vos clients restent sur votre téléphone. LivraGo ne les envoie à personne. Votre compte (e-mail et mot de passe) sert seulement à gérer l'abonnement. Les photos restent aussi sur votre téléphone et ne sont pas incluses dans la sauvegarde. Pensez à utiliser le bouton de sauvegarde, car les données sont perdues si vous effacez les données de Chrome ou si vous changez de téléphone.</p>
 
-    <h3>LivraGo est-il gratuit ?</h3>
-    <p>Oui, LivraGo est gratuit aujourd'hui. Il n'a pas besoin de compte et ne demande ni mot de passe, ni numéro de carte.</p>
+    <h3>Combien coûte LivraGo ?</h3>
+    <p>LivraGo offre 7 jours d'essai gratuits, puis un abonnement : à partir de 3 000 FCFA pour 1 mois, ou 8 000 FCFA pour 3 mois. C'est le patron qui paie, et un abonnement correspond à un livreur ou un chauffeur.</p>
 
     <h3>Pour quels pays ?</h3>
     <p>LivraGo a été pensé à Lomé, au Togo, et peut servir aux livreurs de tous les pays. Les montants sont en FCFA, la monnaie du Togo, du Bénin, de la Côte d'Ivoire, du Sénégal, du Burkina Faso, du Mali et du Niger. Les modes de paiement changent selon le pays choisi.</p>
@@ -387,9 +428,7 @@
       } else {
         telecharger();
       }
-    }
-
-    function restaurer(input) {
+    }    function restaurer(input) {
       var msg = document.getElementById("savemsg");
       var f = input.files && input.files[0];
       if (!f) { return; }
@@ -453,7 +492,6 @@
     function verifierInstall() {
       if (dejaInstalle()) {
         cacherAstuce();
-        document.getElementById("apropos").style.display = "none";
         return;
       }
       var ua = navigator.userAgent;
@@ -637,9 +675,7 @@
 
         boutons.appendChild(bouton(c.lat ? "Marquer à nouveau" : "Marquer position", "vert", function () {
           marquerPosition(c);
-        }));
-
-        if (c.lat) {
+        }));        if (c.lat) {
           boutons.appendChild(bouton("Y aller", "", function () {
             yAller(c);
           }));
@@ -722,14 +758,345 @@
       document.getElementById("montant").value = "";
     }
 
+    /* ---------- Compte : patron et chauffeur ---------- */
+
+    var CONFIG = {
+      apiKey: "AIzaSyBa-5Nl8pb5E-ZII11wS8Rl5zBbZYe27RE",
+      authDomain: "livrago-1e87d.firebaseapp.com",
+      projectId: "livrago-1e87d",
+      storageBucket: "livrago-1e87d.firebasestorage.app",
+      messagingSenderId: "720585600564",
+      appId: "1:720585600564:web:52a26439f627a955aea461"
+    };
+    var ADMIN = "alkaolimited@gmail.com";
+    var JOUR = 86400000;
+    var FB = null;
+    var moi = null;
+    var essai = 7;
+    var promesseEssai = null;
+
+    function byId(i) {
+      return document.getElementById(i);
+    }
+
+    function el(tag, texte, classe) {
+      var e = document.createElement(tag);
+      if (texte) { e.textContent = texte; }
+      if (classe) { e.className = classe; }
+      return e;
+    }
+
+    function voir(etat) {
+      var boites = { chargement: "chargement", connexion: "connexion", role: "roleBox", liaison: "liaisonBox" };
+      Object.keys(boites).forEach(function (k) {
+        byId(boites[k]).style.display = etat === k ? "block" : "none";
+      });
+      byId("tableau").style.display = (etat === "app" || etat === "expire") ? "block" : "none";
+      byId("app").style.display = etat === "app" ? "block" : "none";
+      byId("apropos").style.display = (etat === "connexion" && !dejaInstalle()) ? "block" : "none";
+    }
+
+    function lireCache() {
+      try {
+        return JSON.parse(localStorage.getItem("livrago_acces"));
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function ecrireCache(o) {
+      try {
+        if (o) {
+          localStorage.setItem("livrago_acces", JSON.stringify(o));
+        } else {
+          localStorage.removeItem("livrago_acces");
+        }
+      } catch (e) {
+        e = null;
+      }
+    }
+
+    function dire(id, texte, ok) {
+      var m = byId(id);
+      m.textContent = texte;
+      m.style.color = ok ? "#2e7d32" : "#c62828";
+    }
+
+    function erreurAuth(err) {
+      var c = err && err.code ? err.code : "";
+      var t = "Erreur (" + c + "). Réessayez.";
+      if (c === "auth/invalid-credential" || c === "auth/wrong-password" || c === "auth/user-not-found") {
+        t = "E-mail ou mot de passe incorrect.";
+      } else if (c === "auth/email-already-in-use") {
+        t = "Cet e-mail a déjà un compte. Touchez Se connecter.";
+      } else if (c === "auth/weak-password") {
+        t = "Mot de passe trop court : 6 caractères minimum.";
+      } else if (c === "auth/invalid-email") {
+        t = "Cet e-mail n'est pas valide.";
+      } else if (c === "auth/network-request-failed") {
+        t = "Pas d'internet. Réessayez.";
+      } else if (c === "auth/too-many-requests") {
+        t = "Trop d'essais. Attendez quelques minutes.";
+      }
+      dire("cmsg", t, false);
+    }
+
+    function champs() {
+      return { email: byId("cemail").value.trim().toLowerCase(), mdp: byId("cmdp").value };
+    }
+
+    function seConnecter() {
+      var c = champs();
+      if (!c.email || !c.mdp) { dire("cmsg", "Écrivez votre e-mail et votre mot de passe.", false); return; }
+      if (!FB) { dire("cmsg", "Pas d'internet. Réessayez avec internet.", false); return; }
+      dire("cmsg", "Connexion...", true);
+      FB.a.signInWithEmailAndPassword(FB.auth, c.email, c.mdp).catch(erreurAuth);
+    }
+
+    function creerCompte() {
+      var c = champs();
+      if (!c.email || !c.mdp) { dire("cmsg", "Écrivez votre e-mail et un mot de passe.", false); return; }
+      if (!FB) { dire("cmsg", "Pas d'internet. Réessayez avec internet.", false); return; }
+      dire("cmsg", "Création du compte...", true);
+      FB.a.createUserWithEmailAndPassword(FB.auth, c.email, c.mdp).catch(erreurAuth);
+    }
+
+    function mdpOublie() {
+      var c = champs();
+      if (!c.email) { dire("cmsg", "Écrivez d'abord votre e-mail.", false); return; }
+      if (!FB) { dire("cmsg", "Pas d'internet. Réessayez avec internet.", false); return; }
+      FB.a.sendPasswordResetEmail(FB.auth, c.email).then(function () {
+        dire("cmsg", "Un e-mail vous a été envoyé. Ouvrez-le pour changer votre mot de passe.", true);
+      }, erreurAuth);
+    }
+
+    function seDeconnecter() {
+      ecrireCache(null);
+      if (FB) { FB.a.signOut(FB.auth); } else { voir("connexion"); }
+    }
+
+    function chargerFirebase() {
+      var base = "https://www.gstatic.com/firebasejs/13.4.0/";
+      return Promise.all([
+        import(base + "firebase-app.js"),
+        import(base + "firebase-auth.js"),
+        import(base + "firebase-firestore.js")
+      ]).then(function (m) {
+        var app = m[0].initializeApp(CONFIG);
+        FB = { a: m[1], auth: m[1].getAuth(app), s: m[2], db: m[2].getFirestore(app) };
+      });
+    }
+
+    function chargerEssai() {
+      return FB.s.getDoc(FB.s.doc(FB.db, "settings", "tarifs")).then(function (t) {
+        if (t.exists() && t.data().essai !== undefined) { essai = Number(t.data().essai) || 0; }
+      }, function () {
+        return null;
+      });
+    }
+
+    function genererCode() {
+      var a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      var v = new Uint8Array(6);
+      crypto.getRandomValues(v);
+      var s = "";
+      for (var i = 0; i < 6; i++) { s += a.charAt(v[i] % a.length); }
+      return s;
+    }
+
+    function erreurServeur(err) {
+      var c = lireCache();
+      if (err && err.code === "permission-denied") {
+        voir("connexion");
+        dire("cmsg", "Accès refusé. Vérifiez que les règles Firebase sont publiées.", false);
+      } else if (c && moi && c.uid === moi.uid) {
+        moi.role = c.role;
+        moi.code = c.code;
+        moi.patronUid = c.patronUid;
+        moi.fin = c.fin;
+        moi.payeFin = c.payeFin || 0;
+        appliquer();
+      } else {
+        voir("connexion");
+        dire("cmsg", "Impossible de joindre le serveur. Vérifiez internet.", false);
+      }
+    }
+
+    function chargerProfil() {
+      FB.s.getDoc(FB.s.doc(FB.db, "users", moi.uid)).then(function (s) {
+        if (!s.exists()) {
+          voir("role");
+          return null;
+        }
+        var d = s.data();
+        moi.role = d.role;
+        moi.code = d.code || "";
+        moi.patronUid = d.patronUid || null;
+        return chargerAbonnement();
+      }).catch(erreurServeur);
+  }    function chargerAbonnement() {
+      if (moi.email === ADMIN) {
+        moi.fin = 4102444800000;
+        moi.payeFin = moi.fin;
+        sauverAcces();
+        return Promise.resolve();
+      }
+      var pid = moi.role === "patron" ? moi.uid : moi.patronUid;
+      if (!pid) {
+        voir("liaison");
+        return Promise.resolve();
+      }
+      var ref = FB.s.doc(FB.db, "abonnements", pid);
+      return (promesseEssai || Promise.resolve()).then(function () {
+        return FB.s.getDoc(ref);
+      }).then(function (s) {
+        if (s.exists() || moi.role !== "patron") { return s; }
+        return FB.s.setDoc(ref, { debutEssai: FB.s.serverTimestamp() }).then(function () {
+          return FB.s.getDoc(ref);
+        });
+      }).then(function (s) {
+        var d = s.exists() ? s.data() : {};
+        var debut = d.debutEssai ? d.debutEssai.toMillis() : 0;
+        var finEssai = debut ? debut + essai * JOUR : 0;
+        moi.payeFin = Number(d.expireLe) || 0;
+        moi.fin = Math.max(finEssai, moi.payeFin);
+        sauverAcces();
+      });
+    }
+
+    function sauverAcces() {
+      ecrireCache({ uid: moi.uid, email: moi.email, role: moi.role, code: moi.code, patronUid: moi.patronUid, fin: moi.fin, payeFin: moi.payeFin });
+      appliquer();
+    }
+
+    function appliquer() {
+      afficherTableau();
+      voir(moi.fin > Date.now() ? "app" : "expire");
+    }
+
+    function afficherTableau() {
+      var t = byId("tableau");
+      t.innerHTML = "";
+      var patron = moi.role === "patron";
+      t.appendChild(el("div", "Compte : " + moi.email + " (" + (patron ? "patron" : "chauffeur") + ")"));
+      var maintenant = Date.now();
+      var reste = Math.ceil((moi.fin - maintenant) / JOUR);
+      var texte;
+      if (moi.email === ADMIN) {
+        texte = "Compte administrateur : accès sans limite.";
+      } else if (moi.fin <= maintenant) {
+        texte = patron ? "Votre essai gratuit est terminé. Le paiement par Chariow sera ajouté à l'étape 4." : "L'abonnement de votre patron est terminé. Dites-lui de payer.";
+      } else if (moi.payeFin > maintenant) {
+        texte = "Abonnement actif : " + reste + " jour(s) restant(s).";
+      } else {
+        texte = "Essai gratuit : " + reste + " jour(s) restant(s).";
+      }
+      t.appendChild(el("div", texte, "etat"));
+      if (patron) {
+        t.appendChild(el("div", "Votre code de liaison (à donner à votre chauffeur) :", "pos"));
+        t.appendChild(el("div", moi.code || "...", "code"));
+      } else {
+        t.appendChild(el("div", "Votre compte est lié à votre patron.", "pos"));
+      }
+      t.appendChild(bouton("Actualiser mon accès", "", function () {
+        if (!FB) { alert("Il faut internet."); return; }
+        chargerProfil();
+      }));
+      t.appendChild(bouton("Se déconnecter", "gris", seDeconnecter));
+    }
+
+    function choisirRole(role) {
+      if (!FB || !moi) { dire("rmsg", "Pas d'internet. Réessayez.", false); return; }
+      var code = role === "patron" ? genererCode() : null;
+      dire("rmsg", "Enregistrement...", true);
+      FB.s.setDoc(FB.s.doc(FB.db, "users", moi.uid), {
+        email: moi.email,
+        role: role,
+        createdAt: FB.s.serverTimestamp(),
+        patronUid: null,
+        code: code
+      }).then(function () {
+        if (role !== "patron") { return null; }
+        return FB.s.setDoc(FB.s.doc(FB.db, "codes", code), { patronUid: moi.uid }).then(function () {
+          return FB.s.setDoc(FB.s.doc(FB.db, "abonnements", moi.uid), { debutEssai: FB.s.serverTimestamp() });
+        });
+      }).then(function () {
+        dire("rmsg", "", true);
+        chargerProfil();
+      }).catch(function (err) {
+        if (err && err.code === "permission-denied") {
+          dire("rmsg", "Accès refusé. Vérifiez que les règles Firebase sont publiées.", false);
+        } else {
+          dire("rmsg", "Erreur. Réessayez avec internet.", false);
+        }
+      });
+    }
+
+    function lier() {
+      var c = byId("lcode").value.trim().toUpperCase();
+      if (c.length !== 6) { dire("lmsg", "Le code a 6 caractères.", false); return; }
+      if (!FB || !moi) { dire("lmsg", "Pas d'internet. Réessayez.", false); return; }
+      dire("lmsg", "Vérification...", true);
+      FB.s.getDoc(FB.s.doc(FB.db, "codes", c)).then(function (s) {
+        if (!s.exists()) {
+          dire("lmsg", "Code introuvable. Vérifiez avec votre patron.", false);
+          return null;
+        }
+        var pid = s.data().patronUid;
+        return FB.s.updateDoc(FB.s.doc(FB.db, "users", moi.uid), { patronUid: pid }).then(function () {
+          moi.patronUid = pid;
+          dire("lmsg", "", true);
+          return chargerAbonnement();
+        });
+      }).catch(function (err) {
+        if (err && err.code === "permission-denied") {
+          dire("lmsg", "Accès refusé. Votre compte est peut-être déjà lié.", false);
+        } else {
+          dire("lmsg", "Erreur. Réessayez avec internet.", false);
+        }
+      });
+    }
+
+    function demarrer() {
+      var c = lireCache();
+      var ok = !!(c && c.fin > Date.now());
+      if (ok) {
+        moi = { uid: c.uid, email: c.email, role: c.role, code: c.code, patronUid: c.patronUid, fin: c.fin, payeFin: c.payeFin || 0 };
+        afficherTableau();
+        voir("app");
+      } else {
+        voir("chargement");
+      }
+      chargerFirebase().then(function () {
+        promesseEssai = chargerEssai();
+        FB.a.onAuthStateChanged(FB.auth, function (u) {
+          if (u) {
+            var d = (moi && moi.uid === u.uid) ? moi : {};
+            moi = { uid: u.uid, email: (u.email || "").toLowerCase(), role: d.role, code: d.code, patronUid: d.patronUid, fin: d.fin || 0, payeFin: d.payeFin || 0 };
+            chargerProfil();
+          } else {
+            moi = null;
+            ecrireCache(null);
+            voir("connexion");
+          }
+        });
+      }, function () {
+        if (!ok) {
+          voir("connexion");
+          dire("cmsg", "Pas d'internet. Connectez-vous une première fois avec internet.", false);
+        }
+      });
+    }
+
     remplirPays();
     afficher();
     ouvrirPhotos();
     verifierInstall();
+    demarrer();
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js");
     }
   </script>
 </body>
-  </html>
+</html>
