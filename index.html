@@ -72,6 +72,11 @@
     .vert { background: #2e7d32; }
     .miniphoto { display: block; max-width: 100%; max-height: 160px; border-radius: 6px; margin: 4px 0 8px; }
     .miniphoto.grande { max-height: none; }
+    #dashboard { background: #fff; border-left: 6px solid #2e7d32; padding: 12px; margin-bottom: 12px; border-radius: 6px; line-height: 1.6; font-size: 15px; color: #333; }
+    #dashboard h2 { margin: 0 0 8px; color: #2e7d32; font-size: 18px; }
+    #dashboard button { width: 100%; margin-top: 6px; }
+    #resumeDb { background: #f4f6f8; border-left: 6px solid #2e7d32; padding: 10px; margin: 8px 0; border-radius: 6px; line-height: 1.6; }
+    .ligneJour { background: #f4f6f8; padding: 8px 10px; margin-top: 4px; border-radius: 6px; font-size: 14px; }
   </style>
 </head>
 <body>
@@ -120,6 +125,8 @@
 
   <div id="tableau" style="display:none"></div>
 
+  <div id="dashboard" style="display:none"></div>
+
   <div id="app" style="display:none">
     <div id="sauvegarde">
       <button class="vert" onclick="sauvegarder()">Sauvegarder mes clients (WhatsApp, Facebook...)</button>
@@ -149,9 +156,7 @@
 
   <section id="apropos">
     <h2>LivraGo : l'application pour les livreurs et les chauffeurs</h2>
-    <p>LivraGo aide les livreurs qui font beaucoup de livraisons par jour (eau en sachet, boissons, ramassage d'ordures et autres) à ne plus se perdre de maison en maison. Elle sert aussi aux chauffeurs qui font de longs voyages entre pays de l'UEMOA.</p>
-
-    <h3>À quoi sert LivraGo ?</h3>
+    <p>LivraGo aide les livreurs qui font beaucoup de livraisons par jour (eau en sachet, boissons, ramassage d'ordures et autres) à ne plus se perdre de maison en maison. Elle sert aussi aux chauffeurs qui font de longs voyages entre pays de l'UEMOA.</p>    <h3>À quoi sert LivraGo ?</h3>
     <ul>
       <li>Noter vos clients : nom, adresse, téléphone, produit à livrer et montant.</li>
       <li>Marquer la position GPS de chaque maison, une seule fois, devant la porte.</li>
@@ -161,7 +166,9 @@
       <li>Noter comment chaque client a payé : espèces, T-Money, Moov Money, Orange Money, MTN MoMo, Wave et autres, selon votre pays.</li>
       <li>Prendre une photo comme preuve de livraison.</li>
       <li>Sauvegarder vos clients et les envoyer sur WhatsApp ou Facebook.</li>
-  </ul>    <h3>Comment installer LivraGo sur Android ?</h3>
+    </ul>
+
+    <h3>Comment installer LivraGo sur Android ?</h3>
     <ol>
       <li>Ouvrez cette page dans Chrome.</li>
       <li>Touchez les trois points en haut à droite.</li>
@@ -391,9 +398,7 @@
       if (m.length < 2) { m = "0" + m; }
       if (j.length < 2) { j = "0" + j; }
       return d.getFullYear() + "-" + m + "-" + j;
-    }
-
-    function sauvegarder() {
+    }    function sauvegarder() {
       var msg = document.getElementById("savemsg");
       if (clients.length === 0) {
         msg.textContent = "Il n'y a aucun client à sauvegarder.";
@@ -430,7 +435,9 @@
       } else {
         telecharger();
       }
-    }    function restaurer(input) {
+    }
+
+    function restaurer(input) {
       var msg = document.getElementById("savemsg");
       var f = input.files && input.files[0];
       if (!f) { return; }
@@ -661,9 +668,7 @@
         }
 
         var boutons = document.createElement("div");
-        boutons.className = "boutons";
-
-        boutons.appendChild(bouton(c.livre ? "Pas livré" : "Livré", "", function () {
+        boutons.className = "boutons";        boutons.appendChild(bouton(c.livre ? "Pas livré" : "Livré", "", function () {
           c.livre = !c.livre;
           c.livreLe = c.livre ? Date.now() : 0;
           sauver();
@@ -701,7 +706,9 @@
               afficher();
             }
           }));
-    }        boutons.appendChild(bouton("Modifier", "gris", function () {
+        }
+
+        boutons.appendChild(bouton("Modifier", "gris", function () {
           var nom = prompt("Nom du client", c.nom);
           if (nom === null) { return; }
           var adresse = prompt("Adresse", c.adresse);
@@ -792,7 +799,7 @@
     }
 
     function voir(etat) {
-      var boites = { chargement: "chargement", connexion: "connexion", role: "roleBox", liaison: "liaisonBox" };
+      var boites = { chargement: "chargement", connexion: "connexion", role: "roleBox", liaison: "liaisonBox", dashboard: "dashboard" };
       Object.keys(boites).forEach(function (k) {
         byId(boites[k]).style.display = etat === k ? "block" : "none";
       });
@@ -939,9 +946,7 @@
         moi.patronUid = d.patronUid || null;
         return chargerAbonnement();
       }).catch(erreurServeur);
-    }
-
-    function chargerAbonnement() {
+    }    function chargerAbonnement() {
       if (moi.email === ADMIN) {
         moi.fin = 4102444800000;
         moi.payeFin = moi.fin;
@@ -983,7 +988,9 @@
         demarrerGps();
         planifierSync();
       }
-  }    function afficherTableau() {
+    }
+
+    function afficherTableau() {
       var t = byId("tableau");
       t.innerHTML = "";
       var patron = moi.role === "patron";
@@ -1028,6 +1035,9 @@
       si.id = "syncinfo";
       t.appendChild(si);
       majSyncTexte();
+      if (patron && moi.fin > maintenant) {
+        t.appendChild(bouton("Tableau de bord de mon chauffeur", "vert", ouvrirDashboard));
+      }
       t.appendChild(bouton("Actualiser mon accès", "", function () {
         if (!FB) { alert("Il faut internet."); return; }
         chargerProfil();
@@ -1219,9 +1229,7 @@
       if (p) {
         p.textContent = derPos ? "Dernière position envoyée : " + new Date(derPos).toLocaleTimeString("fr-FR") : "Position pas encore envoyée.";
       }
-    }
-
-    function envoyerPhoto(c, uid) {
+    }    function envoyerPhoto(c, uid) {
       return new Promise(function (resolve, reject) {
         lirePhoto(c.id, function (d) {
           if (d === null) { resolve(); return; }
@@ -1246,7 +1254,9 @@
       if (syncTimer) { clearTimeout(syncTimer); }
       syncTimer = setTimeout(synchroniser, 1500);
       positionSurChangement();
-  }    function synchroniser() {
+    }
+
+    function synchroniser() {
       if (!FB || !moi || !moi.role || moi.fin <= Date.now() || !navigator.onLine) { return; }
       if (!proprietaireOk()) { majSyncTexte(); return; }
       if (syncEnCours) { syncDemande = true; return; }
@@ -1365,6 +1375,232 @@
     }
 
     window.addEventListener("online", planifierSync);
+
+    /* ---------- Tableau de bord du patron ---------- */
+
+    var dbChauffeurs = [];
+    var dbChauffeur = null;
+    var dbClients = [];
+    var dbPos = null;
+    var dbJour = "";
+
+    function deux(n) {
+      return n < 10 ? "0" + n : String(n);
+    }
+
+    function jourDe(ms) {
+      var d = new Date(ms);
+      return d.getFullYear() + "-" + deux(d.getMonth() + 1) + "-" + deux(d.getDate());
+    }
+
+    function msMaj(c) {
+      return c.maj && c.maj.toMillis ? c.maj.toMillis() : 0;
+    }
+
+    function dateCreation(c) {
+      return Number(c.creeLe) || msMaj(c);
+    }
+
+    function dateEtape(c, champ, drapeau) {
+      if (!c[drapeau]) { return 0; }
+      return Number(c[champ]) || msMaj(c);
+    }
+
+    function statJour(jour) {
+      var r = { livrees: 0, encaisse: 0, reste: 0, liste: [] };
+      dbClients.forEach(function (c) {
+        var m = Number(c.montant) || 0;
+        var cr = jourDe(dateCreation(c));
+        var lv = c.livre ? jourDe(dateEtape(c, "livreLe", "livre")) : "";
+        var pa = c.paye ? jourDe(dateEtape(c, "payeLe", "paye")) : "";
+        if (cr !== jour && lv !== jour && pa !== jour) { return; }
+        r.liste.push(c);
+        if (lv === jour) { r.livrees++; }
+        if (pa === jour) { r.encaisse += m; }
+        if (!c.paye) { r.reste += m; }
+      });
+      return r;
+    }
+
+    function ilYa(ms) {
+      if (!ms) { return "date inconnue"; }
+      var m = Math.round((Date.now() - ms) / 60000);
+      if (m < 1) { return "à l'instant"; }
+      if (m < 60) { return "il y a " + m + " min"; }
+      if (m < 1440) { return "il y a " + Math.round(m / 60) + " h"; }
+      return "le " + new Date(ms).toLocaleString("fr-FR");
+    }
+
+    function ouvrirDashboard() {
+      if (!FB || !moi) { alert("Il faut internet."); return; }
+      dbJour = dateDuJour();
+      voir("dashboard");
+      var b = byId("dashboard");
+      b.innerHTML = "";
+      b.appendChild(el("div", "Chargement...", "pos"));
+      FB.s.getDocs(FB.s.query(FB.s.collection(FB.db, "users"), FB.s.where("patronUid", "==", moi.uid))).then(function (r) {
+        dbChauffeurs = [];
+        r.forEach(function (d) {
+          dbChauffeurs.push({ uid: d.id, email: d.data().email });
+        });
+        dbChauffeur = dbChauffeurs.length ? dbChauffeurs[0] : null;
+        return chargerDonneesDb();
+      }).catch(erreurDb);
+    }
+
+    function chargerDonneesDb() {
+      if (!dbChauffeur) {
+        dbClients = [];
+        dbPos = null;
+        dessinerDb();
+        return Promise.resolve();
+      }
+      var u = dbChauffeur.uid;
+      return Promise.all([
+        FB.s.getDocs(FB.s.collection(FB.db, "users", u, "clients")),
+        FB.s.getDoc(FB.s.doc(FB.db, "users", u, "etat", "position"))
+      ]).then(function (r) {
+        dbClients = [];
+        r[0].forEach(function (d) {
+          var c = d.data();
+          c.id = d.id;
+          dbClients.push(c);
+        });
+        dbPos = r[1].exists() ? r[1].data() : null;
+        dessinerDb();
+      });
+    }
+
+    function erreurDb(err) {
+      var b = byId("dashboard");
+      b.innerHTML = "";
+      b.appendChild(el("div", err && err.code === "permission-denied" ? "Accès refusé. Vérifiez que les règles Firebase sont publiées." : "Impossible de charger. Vérifiez internet.", "msg"));
+      b.appendChild(bouton("Réessayer", "", ouvrirDashboard));
+      b.appendChild(bouton("Retour", "gris", fermerDashboard));
+    }
+
+    function fermerDashboard() {
+      voir("app");
+  }    function carteDb(c) {
+      var div = el("div", "", "client" + (c.livre ? " livre" : ""));
+      div.appendChild(el("div", c.nom + " | " + c.adresse + " | " + c.tel + " | " + c.produit + " | " + (Number(c.montant) || 0) + " FCFA"));
+      div.appendChild(el("div", (c.livre ? "Livré" : "À livrer") + " - " + (c.paye ? "Payé" : "Non payé"), "etat"));
+      if (c.mode) { div.appendChild(el("div", "Mode de paiement : " + c.mode, "pos")); }
+      if (c.livre) { div.appendChild(el("div", "Livré : " + ilYa(dateEtape(c, "livreLe", "livre")), "pos")); }
+      if (c.paye) { div.appendChild(el("div", "Payé : " + ilYa(dateEtape(c, "payeLe", "paye")), "pos")); }
+      if (c.lat) {
+        div.appendChild(bouton("Voir la maison sur la carte", "", function () {
+          window.open("https://www.google.com/maps?q=" + c.lat + "," + c.lng, "_blank");
+        }));
+      }
+      if (c.photo) {
+        var info = el("div", "Photo preuve prise le " + (c.photoDate || ""), "pos");
+        var im = document.createElement("img");
+        im.className = "miniphoto";
+        im.alt = "Photo preuve";
+        im.style.display = "none";
+        im.onclick = function () { im.classList.toggle("grande"); };
+        div.appendChild(info);
+        div.appendChild(bouton("Voir la photo", "vert", function () {
+          info.textContent = "Chargement de la photo...";
+          FB.s.getDoc(FB.s.doc(FB.db, "users", dbChauffeur.uid, "photos", c.id)).then(function (s) {
+            if (s.exists()) {
+              im.src = s.data().data;
+              im.style.display = "block";
+              info.textContent = "Photo preuve prise le " + (c.photoDate || "");
+            } else {
+              info.textContent = "La photo n'est pas encore arrivée. Réessayez plus tard.";
+            }
+          }, function () {
+            info.textContent = "Impossible de charger la photo.";
+          });
+        }));
+        div.appendChild(im);
+      }
+      return div;
+    }
+
+    function dessinerDb() {
+      var b = byId("dashboard");
+      b.innerHTML = "";
+      b.appendChild(el("h2", "Tableau de bord"));
+      if (!dbChauffeur) {
+        b.appendChild(el("div", "Aucun chauffeur n'est encore lié à votre compte. Donnez-lui votre code de liaison : " + (moi.code || "")));
+        b.appendChild(bouton("Actualiser", "", ouvrirDashboard));
+        b.appendChild(bouton("Retour", "gris", fermerDashboard));
+        return;
+      }
+      if (dbChauffeurs.length > 1) {
+        var sc = document.createElement("select");
+        dbChauffeurs.forEach(function (ch, i) {
+          var o = document.createElement("option");
+          o.value = String(i);
+          o.textContent = ch.email;
+          sc.appendChild(o);
+        });
+        sc.value = String(dbChauffeurs.indexOf(dbChauffeur));
+        sc.onchange = function () {
+          dbChauffeur = dbChauffeurs[Number(sc.value)];
+          chargerDonneesDb().catch(erreurDb);
+        };
+        b.appendChild(sc);
+      }
+      b.appendChild(el("div", "Chauffeur : " + dbChauffeur.email, "etat"));
+
+      if (dbPos && dbPos.lat) {
+        var t = dbPos.date && dbPos.date.toMillis ? dbPos.date.toMillis() : 0;
+        b.appendChild(el("div", "Dernière position : " + ilYa(t) + " (précision " + (dbPos.precision || "?") + " m)"));
+        b.appendChild(el("div", "Envoi : " + (dbPos.mode === "auto" ? "toutes les 5 minutes" : "à chaque livraison"), "pos"));
+        b.appendChild(bouton("Voir le chauffeur sur la carte", "vert", function () {
+          window.open("https://www.google.com/maps?q=" + dbPos.lat + "," + dbPos.lng, "_blank");
+        }));
+      } else {
+        b.appendChild(el("div", "Position pas encore reçue."));
+      }
+
+      b.appendChild(el("div", "Choisir le jour :", "pos"));
+      var inp = document.createElement("input");
+      inp.type = "date";
+      inp.value = dbJour;
+      inp.onchange = function () {
+        if (inp.value) {
+          dbJour = inp.value;
+          dessinerDb();
+        }
+      };
+      b.appendChild(inp);
+
+      var s = statJour(dbJour);
+      var rz = el("div", "", "");
+      rz.id = "resumeDb";
+      rz.appendChild(el("div", "Livraisons faites ce jour : " + s.livrees));
+      rz.appendChild(el("div", "Argent encaissé ce jour : " + s.encaisse + " FCFA"));
+      rz.appendChild(el("div", "Reste à encaisser : " + s.reste + " FCFA"));
+      b.appendChild(rz);
+
+      b.appendChild(el("div", "7 derniers jours (touchez un jour pour le voir) :", "pos"));
+      for (var i = 0; i < 7; i++) {
+        (function (j) {
+          var st = statJour(j);
+          var ligne = el("div", j.slice(8) + "/" + j.slice(5, 7) + " : " + st.livrees + " livré(s), " + st.encaisse + " FCFA encaissés", "ligneJour");
+          ligne.onclick = function () {
+            dbJour = j;
+            dessinerDb();
+          };
+          b.appendChild(ligne);
+        })(jourDe(Date.now() - i * 86400000));
+      }
+
+      b.appendChild(el("div", "Clients du " + dbJour.slice(8) + "/" + dbJour.slice(5, 7) + " : " + s.liste.length, "etat"));
+      s.liste.forEach(function (c) {
+        b.appendChild(carteDb(c));
+      });
+
+      b.appendChild(bouton("Actualiser", "", function () {
+        chargerDonneesDb().catch(erreurDb);
+      }));
+      b.appendChild(bouton("Retour", "gris", fermerDashboard));
+    }
 
     remplirPays();
     afficher();
