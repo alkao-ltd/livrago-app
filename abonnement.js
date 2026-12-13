@@ -1,6 +1,6 @@
 /* LivraGo : section Abonnement (patron) + tarifs modifiables (administrateur) */
 (function () {
-  var WORKER_URL = "https://livrago-activa.alkaolimited.workers.dev";
+  var WORKER_URL = "https://livrago-activation.alpeka7.workers.dev";
   var tarifs = null;
   var chargeEnCours = false;
   var obs = null;
