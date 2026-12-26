@@ -1,6 +1,6 @@
-/* LivraGo : section Abonnement (patron) + tarifs modifiables (administrateur) */
+/* LivraGo : abonnement (patron), tarifs et activation des clients (administrateur) */
 (function () {
-  var WORKER_URL = "https://livrago-activation.alpeka7.workers.dev";
+  var DELAI = "12 heures";
   var tarifs = null;
   var chargeEnCours = false;
   var obs = null;
@@ -53,37 +53,6 @@
     return i;
   }
 
-  function activer(inp, bouton, msg) {
-    var code = inp.value.trim();
-    if (!code) { dire2(msg, "Entrez votre code de licence.", false); return; }
-    if (!navigator.onLine || typeof FB === "undefined" || !FB || !FB.auth.currentUser) {
-      dire2(msg, "Il faut internet.", false);
-      return;
-    }
-    bouton.disabled = true;
-    dire2(msg, "Vérification...", true);
-    FB.auth.currentUser.getIdToken().then(function (tok) {
-      return fetch(WORKER_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: code, idToken: tok })
-      });
-    }).then(function (r) {
-      return r.json().then(function (d) { return { ok: r.ok, d: d }; }, function () { return { ok: r.ok, d: {} }; });
-    }).then(function (x) {
-      bouton.disabled = false;
-      if (x.ok && x.d && x.d.ok) {
-        dire2(msg, "Abonnement activé ! " + x.d.months + " mois ajouté(s).", true);
-        setTimeout(function () { chargerProfil(); }, 1500);
-      } else {
-        dire2(msg, (x.d && x.d.error) || "Une erreur est survenue. Réessayez.", false);
-      }
-    }).catch(function () {
-      bouton.disabled = false;
-      dire2(msg, "Erreur de réseau. Réessayez.", false);
-    });
-  }
-
   function blocPatron(box) {
     var titre = document.createElement("div");
     titre.textContent = "Acheter ou renouveler l'abonnement";
@@ -99,22 +68,66 @@
       p.className = "pos";
       p.textContent = tarifs ? "Les tarifs seront bientôt disponibles." : "Chargement des tarifs...";
       box.appendChild(p);
+      return;
     }
     var aide = document.createElement("div");
     aide.className = "pos";
-    aide.textContent = "Après le paiement, vous recevez un code de licence par e-mail. Collez-le ici.";
+    aide.textContent = "Important : payez avec le même e-mail que votre compte LivraGo (" + moi.email + "). Votre accès est activé sous " + DELAI + ". Touchez ensuite « Actualiser mon accès ».";
     box.appendChild(aide);
-    var inp = document.createElement("input");
-    inp.placeholder = "Collez votre code de licence";
+  }
+
+  function activerClient(inp, mois, boutons, msg) {
+    var email = inp.value.trim().toLowerCase();
+    if (!email) { dire2(msg, "Écrivez l'e-mail du client.", false); return; }
+    if (!navigator.onLine || typeof FB === "undefined" || !FB) { dire2(msg, "Il faut internet.", false); return; }
+    if (!confirm("Activer " + mois + " mois pour " + email + " ?")) { return; }
+    function bloquer(v) { boutons.forEach(function (b) { b.disabled = v; }); }
+    bloquer(true);
+    dire2(msg, "Activation...", true);
+    var s = FB.s;
+    s.getDocs(s.query(s.collection(FB.db, "users"), s.where("email", "==", email))).then(function (res) {
+      var uid = null;
+      res.forEach(function (d) { if (d.data().role === "patron") { uid = d.id; } });
+      if (!uid) { throw new Error("introuvable"); }
+      var ref = s.doc(FB.db, "abonnements", uid);
+      return s.runTransaction(FB.db, function (tr) {
+        return tr.get(ref).then(function (a) {
+          var actuel = a.exists() ? Number(a.data().expireLe) || 0 : 0;
+          var d = new Date(Math.max(Date.now(), actuel));
+          d.setMonth(d.getMonth() + mois);
+          tr.set(ref, { expireLe: d.getTime(), formule: mois + "m" }, { merge: true });
+          return d;
+        });
+      });
+    }).then(function (fin) {
+      bloquer(false);
+      inp.value = "";
+      dire2(msg, "Activé pour " + email + " jusqu'au " + fin.toLocaleDateString("fr-FR") + ".", true);
+    }).catch(function (err) {
+      bloquer(false);
+      var t = "Erreur. Réessayez.";
+      if (err && err.message === "introuvable") { t = "Aucun compte patron avec cet e-mail."; }
+      if (err && err.code === "permission-denied") { t = "Accès refusé. Il faut changer les règles Firebase."; }
+      dire2(msg, t, false);
+    });
+  }
+
+  function blocActivation(box) {
+    var titre = document.createElement("div");
+    titre.textContent = "Activer un client";
+    titre.style.cssText = "font-weight:bold;margin-bottom:6px;";
+    box.appendChild(titre);
+    var inp = champ(box, "E-mail du client (celui de la vente Selar)", "", "email");
     inp.setAttribute("autocapitalize", "off");
-    inp.setAttribute("autocomplete", "off");
-    box.appendChild(inp);
-    var b = document.createElement("button");
-    b.textContent = "Activer";
     var msg = document.createElement("div");
     msg.className = "msg";
-    b.onclick = function () { activer(inp, b, msg); };
-    box.appendChild(b);
+    var boutons = [1, 3].map(function (mois) {
+      var b = document.createElement("button");
+      b.textContent = "Activer " + mois + " mois";
+      b.onclick = function () { activerClient(inp, mois, boutons, msg); };
+      box.appendChild(b);
+      return b;
+    });
     box.appendChild(msg);
   }
 
@@ -125,9 +138,9 @@
     titre.style.cssText = "font-weight:bold;";
     box.appendChild(titre);
     var p1 = champ(box, "Prix pour 1 mois (FCFA)", t.price1, "number");
-    var b1 = champ(box, "Lien d'achat Chariow — 1 mois", t.buy1, "url");
+    var b1 = champ(box, "Lien d'achat Selar — 1 mois", t.buy1, "url");
     var p3 = champ(box, "Prix pour 3 mois (FCFA)", t.price3, "number");
-    var b3 = champ(box, "Lien d'achat Chariow — 3 mois", t.buy3, "url");
+    var b3 = champ(box, "Lien d'achat Selar — 3 mois", t.buy3, "url");
     var es = champ(box, "Jours d'essai gratuit", t.essai === undefined ? 7 : t.essai, "number");
     var b = document.createElement("button");
     b.textContent = "Enregistrer les tarifs";
@@ -161,7 +174,7 @@
     if (!t || typeof moi === "undefined" || !moi) { return; }
     var etat = t.querySelector(".etat");
     if (etat && etat.textContent.indexOf("sera ajouté à l'étape 4") >= 0) {
-      etat.textContent = "Votre essai gratuit est terminé. Choisissez une formule ci-dessous, payez, puis entrez le code reçu par e-mail.";
+      etat.textContent = "Votre essai gratuit est terminé. Choisissez une formule ci-dessous, puis payez avec l'e-mail de votre compte.";
     }
     if (t.querySelector("#abonBox") || !etat) { return; }
     var admin = moi.email === ADMIN;
@@ -176,7 +189,7 @@
         ajuster();
       });
     }
-    if (admin) { blocAdmin(box); } else { blocPatron(box); }
+    if (admin) { blocActivation(box); blocAdmin(box); } else { blocPatron(box); }
     t.insertBefore(box, etat.nextSibling);
   }
 
@@ -202,6 +215,3 @@
     demarrer();
   }
 })();
-
-
-
