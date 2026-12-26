@@ -1,6 +1,6 @@
 /* LivraGo : abonnement (patron), tarifs et activation des clients (administrateur) */
 (function () {
-  var DELAI = "12 heures";
+  var DELAI = "24 heures";
   var tarifs = null;
   var chargeEnCours = false;
   var obs = null;
@@ -32,7 +32,7 @@
   function lien(texte, url, secondaire) {
     var a = document.createElement("a");
     a.textContent = texte;
-    a.href = url;
+    a.href = String(url).replace(/[.\s]+$/, "");
     a.target = "_blank";
     a.rel = "noopener";
     a.style.cssText = "display:block;text-align:center;padding:12px;margin-top:6px;border-radius:6px;font-size:16px;text-decoration:none;box-sizing:border-box;" +
@@ -51,6 +51,32 @@
     i.value = valeur === undefined || valeur === null ? "" : valeur;
     box.appendChild(i);
     return i;
+  }
+
+  /* Message affiché au client après « Acheter » ou « J'ai payé » */
+  function cleAttente() { return "livrago_attente_" + moi.uid; }
+
+  function enAttente() {
+    try {
+      var o = JSON.parse(localStorage.getItem(cleAttente()));
+      return !!o && Date.now() - o.t < 86400000 && o.p === (moi.payeFin || 0);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function noterAttente(msg) {
+    try {
+      localStorage.setItem(cleAttente(), JSON.stringify({ t: Date.now(), p: moi.payeFin || 0 }));
+    } catch (e) {
+      e = null;
+    }
+    montrerAttente(msg);
+  }
+
+  function montrerAttente(msg) {
+    msg.textContent = "Merci ! Dès que votre paiement est reçu, nous activons votre accès. Nous vous répondrons dans les " + DELAI + ". Vous pouvez fermer l'application et revenir plus tard.";
+    msg.style.cssText = "margin-top:10px;padding:12px;border-radius:12px;background:#eceefc;color:#14237a;font-weight:600;";
   }
 
   function blocPatron(box) {
@@ -74,6 +100,16 @@
     aide.className = "pos";
     aide.textContent = "Important : payez avec le même e-mail que votre compte LivraGo (" + moi.email + "). Votre accès est activé sous " + DELAI + ". Touchez ensuite « Actualiser mon accès ».";
     box.appendChild(aide);
+    var msg = document.createElement("div");
+    var paye = document.createElement("button");
+    paye.textContent = "✅ J'ai payé";
+    paye.onclick = function () { noterAttente(msg); };
+    box.appendChild(paye);
+    box.appendChild(msg);
+    Array.prototype.forEach.call(box.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", function () { noterAttente(msg); });
+    });
+    if (enAttente()) { montrerAttente(msg); }
   }
 
   function activerClient(inp, mois, boutons, msg) {
